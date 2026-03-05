@@ -1,0 +1,148 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+
+<div class="product-detail">
+    <div class="product-images">
+        <img src="{{ product.image.url }}" width="350" id="mainImage" alt="{{ product.name }}">
+        {% if product.images.all %}
+            <div class="thumbnail-row">
+                {% for image in product.images.all %}
+                    <img src="{{ image.image.url }}" width="75" class="thumbnail"
+                         onclick="document.getElementById('mainImage').src=this.src"
+                         alt="Image {{ forloop.counter }}">
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="product-info">
+        <h2>{{ product.name }}</h2>
+        <p style="color:gray;">Published: {{ product.published|date:"d M Y H:i" }}</p>
+        <p class="category-tag">{{ product.category }} · {{ product.brand }}</p>
+        <h3 class="price">₾ {{ product.price }}</h3>
+
+        <p class="stars">
+            {% with product.average_rating as avg %}
+                {% if avg > 0 %}
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= avg %}⭐{% else %}☆{% endif %}
+                    {% endfor %}
+                    <small>({{ avg }} / 5 · {{ product.review_count }} reviews)</small>
+                {% else %}
+                    <small>No reviews yet</small>
+                {% endif %}
+            {% endwith %}
+        </p>
+
+        <p>
+            <strong>Stock:</strong>
+            {% if product.stock > 0 %}
+                <span style="color:green;">In Stock ({{ product.stock }})</span>
+            {% else %}
+                <span style="color:red;">Out of Stock</span>
+            {% endif %}
+        </p>
+
+        {% if product.stock > 0 %}
+        <div style="margin-top:15px;">
+            <label><strong>Select Size:</strong></label>
+            <div class="size-selector">
+                {% for size_val, size_label in sizes %}
+                    <a href="{% url 'add_to_cart' product.id %}?size={{ size_val }}" class="size-btn">{{ size_label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+            <button class="btn" disabled style="opacity:0.5; margin-top:15px;">Out of Stock</button>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+            <button class="btn btn-outline" style="margin-top:10px;" onclick="openModal()">✏️ Write Review</button>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline" style="margin-top:10px;">Login to Review</a>
+        {% endif %}
+    </div>
+</div>
+
+<hr style="margin:40px 0;">
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('details', this)">Details</button>
+    <button class="tab-btn" onclick="showTab('reviews', this)">Reviews ({{ product.review_count }})</button>
+</div>
+
+<div id="tab-details" class="tab-content">
+    <div class="detail-table">
+        <div class="detail-row"><span class="detail-label">Brand</span><span>{{ product.brand }}</span></div>
+        <div class="detail-row"><span class="detail-label">Category</span><span>{{ product.category }}</span></div>
+        <div class="detail-row"><span class="detail-label">Release Date</span><span>{{ product.release_date }}</span></div>
+        <div class="detail-row"><span class="detail-label">Description</span><span>{{ product.description }}</span></div>
+    </div>
+</div>
+
+<div id="tab-reviews" class="tab-content" style="display:none;">
+    {% for review in product.reviews.all %}
+        <div class="review-box">
+            <strong>{{ review.full_name }}</strong>
+            <span class="stars" style="margin-left:10px;">
+                {% for i in "12345" %}{% if forloop.counter <= review.rating %}⭐{% else %}☆{% endif %}{% endfor %}
+            </span>
+            <p>{{ review.comment }}</p>
+            <small style="color:gray;">{{ review.created|date:"d M Y H:i" }}</small>
+        </div>
+    {% empty %}
+        <p>No reviews yet. Be the first to review!</p>
+    {% endfor %}
+</div>
+
+{% if user.is_authenticated %}
+<div id="reviewModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <h3>Write a Review</h3>
+        <form method="post">
+            {% csrf_token %}
+            <label>Your Rating:</label>
+            <div class="star-selector">
+                {% for i in "12345" %}<span class="star" data-value="{{ forloop.counter }}">☆</span>{% endfor %}
+            </div>
+            <input type="hidden" name="rating" id="ratingInput" required>
+            <label style="margin-top:15px; display:block;">Full Name:</label>
+            <input type="text" name="full_name" placeholder="Enter your full name" required>
+            <label>Comment:</label>
+            <textarea name="comment" rows="4" placeholder="Write your review..." required></textarea>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn" type="submit">OK</button>
+                <button class="btn btn-outline" type="button" onclick="closeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function showTab(name, btn) {
+    document.getElementById('tab-details').style.display = 'none';
+    document.getElementById('tab-reviews').style.display = 'none';
+    document.getElementById('tab-' + name).style.display = 'block';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+function openModal() { document.getElementById('reviewModal').style.display = 'flex'; }
+function closeModal() { document.getElementById('reviewModal').style.display = 'none'; }
+function selectStar(value) {
+    document.getElementById('ratingInput').value = value;
+    document.querySelectorAll('.star').forEach((star, index) => {
+        star.textContent = index < value ? '⭐' : '☆';
+    });
+}
+document.addEventListener('DOMContentLoaded', function() {
+    const overlay = document.getElementById('reviewModal');
+    if (overlay) overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+    document.querySelectorAll('.star-selector .star').forEach(star => {
+        star.addEventListener('click', function() { selectStar(parseInt(this.getAttribute('data-value'))); });
+    });
+});
+</script>
+
+{% endblock %}

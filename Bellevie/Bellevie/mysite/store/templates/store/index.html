@@ -1,0 +1,83 @@
+{% extends 'store/base.html' %}
+
+
+{% block content %}
+
+<form method="GET" class="filter-form">
+    <input type="text" name="search" placeholder="Search clothes" value="{{ request.GET.search }}">
+
+    <select name="category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>
+                {{ cat.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <select name="brand">
+        <option value="">All Brands</option>
+        {% for b in brands %}
+            <option value="{{ b.id }}" {% if request.GET.brand == b.id|stringformat:"s" %}selected{% endif %}>
+                {{ b.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <input type="number" name="min_price" placeholder="Min Price" value="{{ request.GET.min_price }}" min="0" step="0.01">
+    <input type="number" name="max_price" placeholder="Max Price" value="{{ request.GET.max_price }}" min="0" step="0.01">
+
+    <select name="min_rating">
+        <option value="">All Ratings</option>
+        <option value="1" {% if request.GET.min_rating == "1" %}selected{% endif %}>⭐ 1+</option>
+        <option value="2" {% if request.GET.min_rating == "2" %}selected{% endif %}>⭐⭐ 2+</option>
+        <option value="3" {% if request.GET.min_rating == "3" %}selected{% endif %}>⭐⭐⭐ 3+</option>
+        <option value="4" {% if request.GET.min_rating == "4" %}selected{% endif %}>⭐⭐⭐⭐ 4+</option>
+        <option value="5" {% if request.GET.min_rating == "5" %}selected{% endif %}>⭐⭐⭐⭐⭐ 5</option>
+    </select>
+
+    <button class="btn" type="submit">Filter</button>
+    <a href="{% url 'home' %}" class="btn btn-outline">Clear</a>
+</form>
+
+<hr>
+
+<div class="products">
+{% for product in products %}
+    <div class="card">
+        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        <h3><a href="{% url 'product_detail' product.id %}">{{ product.name }}</a></h3>
+        <p class="category-tag">{{ product.category }}</p>
+        <p class="price">₾ {{ product.price }}</p>
+        <p class="stars">
+            {% if product.avg_rating %}
+                {% with product.avg_rating|floatformat:0 as stars %}
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= stars|add:"0" %}⭐{% else %}☆{% endif %}
+                    {% endfor %}
+                {% endwith %}
+                <small>({{ product.avg_rating|floatformat:1 }})</small>
+            {% else %}
+                <small>No rating</small>
+            {% endif %}
+        </p>
+        <a href="{% url 'product_detail' product.id %}" class="btn">View Item</a>
+    </div>
+{% empty %}
+    <p>No products found.</p>
+{% endfor %}
+</div>
+
+<div class="pagination">
+    {% if page_obj.has_previous %}
+        <a href="?page=1">First</a>
+        <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span class="active">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Next</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+    {% endif %}
+</div>
+
+{% endblock %}

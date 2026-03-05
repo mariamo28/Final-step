@@ -1,0 +1,34 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+
+<h2>📦 Order History</h2>
+
+{% if orders %}
+    {% for order in orders %}
+        <div class="order-box">
+            <div class="order-header">
+                <span><strong>Order #{{ order.id }}</strong></span>
+                <span>{{ order.created|date:"d M Y H:i" }}</span>
+                <span class="order-total">Total: ₾ {{ order.total_price }}</span>
+            </div>
+            <div class="order-items">
+                {% for item in order.items.all %}
+                    <div class="order-item-row">
+                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                        <div>
+                            <p><strong>{{ item.product.name }}</strong></p>
+                            <p>Size: <span class="size-badge">{{ item.size }}</span></p>
+                            <p>Quantity: {{ item.quantity }}</p>
+                            <p class="price">₾ {{ item.price }} each</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <p>You have no orders yet. <a href="{% url 'home' %}">Start shopping →</a></p>
+{% endif %}
+
+{% endblock %}

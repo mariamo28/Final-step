@@ -1,0 +1,64 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+
+<h2>Your Cart</h2>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+{% if items %}
+    {% for item in items %}
+        <div class="cart-box">
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+            <div class="cart-item-info">
+                <h3>{{ item.product.name }}</h3>
+                <p class="category-tag">{{ item.product.category }}</p>
+                <p><strong>Size:</strong> <span class="size-badge">{{ item.size }}</span></p>
+                <p class="price">₾ {{ item.product.price }}</p>
+                <p>Available Stock: <strong>{{ item.product.stock }}</strong></p>
+
+                <form method="post" action="{% url 'update_item' item.id %}" class="qty-form">
+                    {% csrf_token %}
+                    <label>Quantity:</label>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button type="button" class="qty-btn" onclick="changeQty(this, -1)">−</button>
+                        <input type="number" name="quantity" value="{{ item.quantity }}" min="1"
+                               max="{{ item.product.stock }}" style="width:60px; text-align:center; margin-bottom:0;">
+                        <button type="button" class="qty-btn" onclick="changeQty(this, 1)">+</button>
+                        <button class="btn" type="submit">Update</button>
+                    </div>
+                </form>
+
+                <a href="{% url 'delete_item' item.id %}" class="btn btn-danger"
+                   onclick="return confirm('Remove this item?')">🗑 Remove</a>
+            </div>
+        </div>
+    {% endfor %}
+
+    <hr>
+    <h3 class="total-price">Total: ₾ {{ total }}</h3>
+    <form method="post" action="{% url 'buy' %}">
+        {% csrf_token %}
+        <button class="btn btn-buy" type="submit">💳 BUY NOW</button>
+    </form>
+
+{% else %}
+    <p>Your cart is empty. <a href="{% url 'home' %}">Continue shopping →</a></p>
+{% endif %}
+
+<script>
+function changeQty(btn, delta) {
+    const input = btn.parentElement.querySelector('input[name="quantity"]');
+    const max = parseInt(input.getAttribute('max'));
+    let val = parseInt(input.value) + delta;
+    if (val < 1) val = 1;
+    if (val > max) val = max;
+    input.value = val;
+}
+</script>
+
+{% endblock %}
